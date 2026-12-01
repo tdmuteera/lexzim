@@ -31,7 +31,7 @@ export const USER_DOCS: UserDocMeta[] = [
     slug: "getting-started",
     title: "Getting started (web)",
     summary:
-      "Browser access, Railway URL, first login, and the soft onboarding checklist.",
+      "Browser access, LexZim URL, first login, and the soft onboarding checklist.",
     fileName: "Getting_Started_Web.md",
     appHref: "/settings?section=firm",
   },

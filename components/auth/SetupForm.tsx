@@ -164,8 +164,8 @@ export function SetupForm() {
           <div className="login-security" style={{ marginBottom: "1rem" }}>
             <Icon name="shield" />
             <div>
-              Your firm data is stored securely in LexZim cloud hosting (Supabase/Railway). Each
-              firm is an isolated tenant on the platform.
+              Your firm data is stored securely in LexZim cloud hosting. Each firm is an isolated
+              tenant on the platform.
             </div>
           </div>
 

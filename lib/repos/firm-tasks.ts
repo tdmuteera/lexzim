@@ -319,6 +319,22 @@ export async function updateFirmTask(
   return getFirmTask(firmId, id);
 }
 
+/** Assigner (or users.manage) may permanently remove a firm task. */
+export async function deleteFirmTask(firmId: string, id: string, actorUserId: string) {
+  const full = await getFirmTask(firmId, id);
+  if (!full) {
+    throw new AuthError("not_found", "Task not found.");
+  }
+  if (full.task.assignerUserId !== actorUserId) {
+    throw new AuthError("forbidden", "Only the assigner can delete this task.");
+  }
+  const db = getDb();
+  await db
+    .delete(firmTasks)
+    .where(and(eq(firmTasks.firmId, firmId), eq(firmTasks.id, id)));
+  return { id };
+}
+
 export async function countFirmTasks(
   firmId: string,
   userId: string,

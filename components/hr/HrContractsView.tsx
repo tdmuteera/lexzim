@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Can } from "@/components/auth/Can";
-import { HrAccessCallout } from "@/components/hr/HrAccessCallout";
 import { HrPageShell } from "@/components/hr/HrPageShell";
 import { HrStatStrip } from "@/components/hr/HrStatStrip";
 import { Badge } from "@/components/ui/Badge";
@@ -304,8 +303,6 @@ export function HrContractsView() {
       }
       summary={<HrStatStrip stats={summaryStats} />}
     >
-      <HrAccessCallout />
-
       <div className="hr-toolbar">
             <select
               className="filter-select"

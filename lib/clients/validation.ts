@@ -74,6 +74,37 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function isValidPhone(phone: string): boolean {
+  // Must contain at least 7 digits; allow digits, spaces, +, -, (, )
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 7 && /^[\d\s+\-().]+$/.test(phone);
+}
+
+const MIN_DOB = new Date("1900-01-01").getTime();
+const MAX_AGE_YEARS = 120;
+
+function validateDate(
+  value: Date | null | undefined,
+  label: string,
+  opts?: { noFuture?: boolean; maxAgeYears?: number },
+): void {
+  if (!value) return;
+  const now = Date.now();
+  if (value.getTime() < MIN_DOB) {
+    throw new AuthError("validation", `${label} cannot be before 1900.`);
+  }
+  if (opts?.noFuture && value.getTime() > now) {
+    throw new AuthError("validation", `${label} cannot be in the future.`);
+  }
+  if (opts?.maxAgeYears) {
+    const ageMs = now - value.getTime();
+    const maxMs = opts.maxAgeYears * 365.25 * 24 * 60 * 60 * 1000;
+    if (ageMs > maxMs) {
+      throw new AuthError("validation", `${label} implies an age over ${opts.maxAgeYears} years.`);
+    }
+  }
+}
+
 function parseUboRows(value: unknown): UboRow[] {
   if (!Array.isArray(value)) return [];
   const rows: UboRow[] = [];
@@ -243,6 +274,21 @@ export function validateClientInput(
   if (input.email && !isValidEmail(input.email)) {
     throw new AuthError("validation", "Email address is invalid.");
   }
+
+  if (input.phone && !isValidPhone(input.phone)) {
+    throw new AuthError("validation", "Phone number is invalid. Use digits, spaces, +, -, or parentheses.");
+  }
+
+  if (input.whatsapp && !isValidPhone(input.whatsapp)) {
+    throw new AuthError("validation", "WhatsApp number is invalid. Use digits, spaces, +, -, or parentheses.");
+  }
+
+  if (input.altPhone && !isValidPhone(input.altPhone)) {
+    throw new AuthError("validation", "Alternate phone number is invalid. Use digits, spaces, +, -, or parentheses.");
+  }
+
+  validateDate(input.dateOfBirth ?? undefined, "Date of birth", { noFuture: true, maxAgeYears: MAX_AGE_YEARS });
+  validateDate(input.incorporationDate ?? undefined, "Incorporation date", { noFuture: true });
 
   if (input.sourceOfFunds === "other" && !input.sourceOfFundsOther) {
     throw new AuthError("validation", "Please specify the source of funds.");

@@ -4,6 +4,7 @@ import { AuthError } from "@/lib/auth/types";
 import { serializeClient, serializeClientLite } from "@/lib/clients/serialize";
 import { parseClientInput } from "@/lib/clients/validation";
 import { getClientById, updateClient, userCanAccessClient } from "@/lib/repos/clients";
+import { permanentlyDeleteClient } from "@/lib/repos/client-delete";
 import { getMatterCountsForClient } from "@/lib/repos/matters";
 import {
   canLookupClients,
@@ -11,6 +12,7 @@ import {
   canViewAllMatters,
   hasPermission,
   requireAny,
+  requirePermission,
 } from "@/lib/rbac/guards";
 import { requireSession } from "@/lib/auth/session";
 import { tenantFirmId } from "@/lib/tenant/scope";
@@ -105,6 +107,47 @@ export async function PATCH(request: Request, context: RouteContext) {
     });
 
     return jsonOk({ client: serializeClient(row) });
+  } catch (err) {
+    return jsonError(err, request);
+  }
+}
+
+/**
+ * DELETE /api/clients/[id]
+ * Permanent delete for archived clients with no trust/fee-payment history.
+ */
+export async function DELETE(request: Request, context: RouteContext) {
+  try {
+    const session = await requirePermission("clients.delete");
+    const firmId = tenantFirmId(session);
+    const { id } = await context.params;
+
+    const allowed = await userCanAccessClient(
+      firmId,
+      id,
+      session.id,
+      canViewAllClients(session),
+    );
+    if (!allowed) {
+      throw new AuthError("forbidden", "You do not have access to this client.");
+    }
+
+    const result = await permanentlyDeleteClient(firmId, id);
+
+    await writeAuditLog({
+      action: "clients.delete_permanent",
+      firmId,
+      userId: session.id,
+      entityType: "client",
+      entityId: id,
+      metadata: {
+        clientNumber: result.clientNumber,
+        displayName: result.displayName,
+      },
+      ipOrUserAgent: clientInfo(request),
+    });
+
+    return jsonOk({ deleted: true, client: result });
   } catch (err) {
     return jsonError(err, request);
   }

@@ -23,13 +23,20 @@ export const ALLOWED_MIME_TYPES = new Set([
 let bucketReady: Promise<void> | null = null;
 
 export function sanitizeFileName(name: string): string {
-  const base =
-    name
-      .replace(/[.…⋯・]+/g, "")
+  const trimmed = name.trim() || "file";
+  const lastDot = trimmed.lastIndexOf(".");
+  // Sanitize the stem: strip exotic ellipsis chars but keep normal dots away from stem
+  const rawStem = lastDot > 0 ? trimmed.slice(0, lastDot) : trimmed;
+  const stem =
+    rawStem
+      .replace(/[…⋯・]/g, "")
       .replace(/[/\\?%*:|"<>]/g, "_")
       .replace(/\s+/g, " ")
       .trim() || "file";
-  return base.slice(0, 180);
+  // Keep the extension but strip anything non-alphanumeric (except the leading dot)
+  const ext =
+    lastDot > 0 ? trimmed.slice(lastDot).replace(/[^a-zA-Z0-9.]/g, "") : "";
+  return (stem + ext).slice(0, 180);
 }
 
 export function clientDocumentStoragePath(input: {

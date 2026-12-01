@@ -189,20 +189,23 @@ export function GlStatementsView() {
 
         {tab === "pl" ? (
           <div className="filters-row">
-            <label>
-              From
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <label className="finance-filter-field">
+              <span>From</span>
+              <input className="filter-input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             </label>
-            <label>
-              To
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <label className="finance-filter-field">
+              <span>To</span>
+              <input className="filter-input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             </label>
+            <p className="muted" style={{ margin: 0, alignSelf: "end", fontSize: "0.78rem" }}>
+              Defaults to month to date
+            </p>
           </div>
         ) : (
           <div className="filters-row">
-            <label>
-              As of
-              <input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+            <label className="finance-filter-field">
+              <span>As of</span>
+              <input className="filter-input" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
             </label>
           </div>
         )}

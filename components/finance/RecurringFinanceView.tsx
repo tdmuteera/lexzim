@@ -237,121 +237,181 @@ export function RecurringFinanceView() {
       {error ? <p className="form-error">{error}</p> : null}
 
       {showForm ? (
-        <form className="panel stack gap-sm" onSubmit={onCreate}>
-          <h2 className="h3">New recurring template</h2>
-          <label>
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
-          </label>
-          <label>
-            Kind
-            <select
-              value={kind}
-              onChange={(e) => setKind(e.target.value as typeof kind)}
-            >
-              <option value="expense">Firm expense</option>
-              <option value="creditor_bill">Creditor bill</option>
-              <option value="fee_invoice">Fee invoice (draft)</option>
-            </select>
-          </label>
-          <label>
-            Mode
-            <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-              <option value="scheduled">Scheduled (auto-create when due)</option>
-              <option value="reminder">Reminder (review before create)</option>
-              <option value="unscheduled">Unscheduled (manual only)</option>
-            </select>
-          </label>
-          <label>
-            Interval
-            <select
-              value={intervalUnit}
-              onChange={(e) => setIntervalUnit(e.target.value as typeof intervalUnit)}
-            >
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-            </select>
-          </label>
-          <label>
-            Next run
-            <input type="date" value={nextRunOn} onChange={(e) => setNextRunOn(e.target.value)} required />
-          </label>
+        <form
+          className="panel"
+          style={{ padding: "1rem", marginBottom: "1rem" }}
+          onSubmit={onCreate}
+        >
+          <h4 style={{ marginTop: 0 }}>New recurring template</h4>
+          <div className="grid-2">
+            <div className="form-group">
+              <label>Name</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+            <div className="form-group">
+              <label>Kind</label>
+              <select
+                value={kind}
+                onChange={(e) => setKind(e.target.value as typeof kind)}
+              >
+                <option value="expense">Firm expense</option>
+                <option value="creditor_bill">Creditor bill</option>
+                <option value="fee_invoice">Fee invoice (draft)</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid-2">
+            <div className="form-group">
+              <label>Mode</label>
+              <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+                <option value="scheduled">Scheduled (auto-create when due)</option>
+                <option value="reminder">Reminder (review before create)</option>
+                <option value="unscheduled">Unscheduled (manual only)</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Interval</label>
+              <select
+                value={intervalUnit}
+                onChange={(e) => setIntervalUnit(e.target.value as typeof intervalUnit)}
+              >
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid-2">
+            <div className="form-group">
+              <label>Next run</label>
+              <input
+                type="date"
+                value={nextRunOn}
+                onChange={(e) => setNextRunOn(e.target.value)}
+                required
+              />
+            </div>
+          </div>
 
           {kind === "expense" ? (
             <>
-              <label>
-                Category
-                <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                  {EXPENSE_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {EXPENSE_CATEGORY_LABELS[c]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Payee
-                <input value={payee} onChange={(e) => setPayee(e.target.value)} required />
-              </label>
-              <label>
-                Amount (USD)
-                <input value={amount} onChange={(e) => setAmount(e.target.value)} required />
-              </label>
+              <div className="grid-2">
+                <div className="form-group">
+                  <label>Category</label>
+                  <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                    {EXPENSE_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {EXPENSE_CATEGORY_LABELS[c]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Payee</label>
+                  <input value={payee} onChange={(e) => setPayee(e.target.value)} required />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="form-group">
+                  <label>Amount (USD)</label>
+                  <input
+                    type="number"
+                    min={0.01}
+                    step="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
             </>
           ) : null}
 
           {kind === "creditor_bill" ? (
             <>
-              <label>
-                Creditor
-                <select value={creditorId} onChange={(e) => setCreditorId(e.target.value)} required>
-                  {creditors.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Amount (USD)
-                <input value={amount} onChange={(e) => setAmount(e.target.value)} required />
-              </label>
+              <div className="grid-2">
+                <div className="form-group">
+                  <label>Creditor</label>
+                  <select
+                    value={creditorId}
+                    onChange={(e) => setCreditorId(e.target.value)}
+                    required
+                  >
+                    {creditors.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Amount (USD)</label>
+                  <input
+                    type="number"
+                    min={0.01}
+                    step="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
             </>
           ) : null}
 
           {kind === "fee_invoice" ? (
             <>
-              <label>
-                Client id
-                <input value={clientId} onChange={(e) => setClientId(e.target.value)} required />
-              </label>
-              <label>
-                Matter id
-                <input value={matterId} onChange={(e) => setMatterId(e.target.value)} required />
-              </label>
-              <label>
-                Line description
-                <input
-                  value={lineDescription}
-                  onChange={(e) => setLineDescription(e.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                Line amount (USD)
-                <input value={lineAmount} onChange={(e) => setLineAmount(e.target.value)} required />
-              </label>
-              <p className="muted">
-                Paste client/matter UUIDs from the client or matter screen for now. Draft invoices are
+              <div className="grid-2">
+                <div className="form-group">
+                  <label>Client ID</label>
+                  <input
+                    value={clientId}
+                    onChange={(e) => setClientId(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Matter ID</label>
+                  <input
+                    value={matterId}
+                    onChange={(e) => setMatterId(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="form-group">
+                  <label>Line description</label>
+                  <input
+                    value={lineDescription}
+                    onChange={(e) => setLineDescription(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Line amount (USD)</label>
+                  <input
+                    type="number"
+                    min={0.01}
+                    step="0.01"
+                    value={lineAmount}
+                    onChange={(e) => setLineAmount(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              <p className="muted" style={{ fontSize: "0.85rem" }}>
+                Paste client/matter UUIDs from the client or matter screen. Draft invoices are
                 created for review before send.
               </p>
             </>
           ) : null}
 
-          <Button type="submit" disabled={busy}>
-            Save template
-          </Button>
+          <div style={{ marginTop: "0.5rem" }}>
+            <Button type="submit" disabled={busy}>
+              Save template
+            </Button>
+          </div>
         </form>
       ) : null}
 

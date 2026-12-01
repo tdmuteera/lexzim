@@ -1726,6 +1726,17 @@ table.data-table .num {
 }
 
 .table-wrap { overflow: auto; max-height: 100%; }
+/* Requisitions: full-width table, horizontal scroll only (no squeezed viewport). */
+.requisitions-table-wrap {
+  flex: none;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
+  width: 100%;
+}
+.requisitions-table-wrap .data-table {
+  min-width: 720px;
+}
 table.data,
 table.data-table {
   width: 100%; border-collapse: collapse; font-size: 0.88rem;

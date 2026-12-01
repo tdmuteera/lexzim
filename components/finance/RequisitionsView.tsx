@@ -518,7 +518,7 @@ export function RequisitionsView() {
               detail="Create a business or disbursement request to start the approval flow."
             />
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap requisitions-table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>

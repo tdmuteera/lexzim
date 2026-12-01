@@ -1,7 +1,9 @@
 /** Quotation totals and discount helpers (Phase 7). */
 
 export function lineTotalCents(qty: number, unitPriceCents: number): number {
-  return Math.round(qty * unitPriceCents);
+  // Unit prices must be non-negative; clamp defensively so a rogue negative
+  // value cannot produce a negative subtotal or inconsistent totals display.
+  return Math.max(0, Math.round(qty * Math.max(0, unitPriceCents)));
 }
 
 export function quotationSubtotalCents(lines: { lineTotalCents: number }[]): number {

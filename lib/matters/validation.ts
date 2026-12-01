@@ -4,6 +4,7 @@ import {
   type AreaOfLaw,
   type MatterStatus,
 } from "@/lib/db/mvp-types";
+import { parseDatetimeLocalAsHarare } from "@/lib/format/dates";
 
 export const MATTER_STATUSES: MatterStatus[] = [
   "prospective",
@@ -13,7 +14,8 @@ export const MATTER_STATUSES: MatterStatus[] = [
   "archived",
 ];
 
-export const OPEN_MATTER_STATUSES: MatterStatus[] = ["prospective", "open", "on_hold"];
+export const OPEN_MATTER_STATUSES: MatterStatus[] = ["open", "on_hold"];
+export const PROSPECTIVE_MATTER_STATUSES: MatterStatus[] = ["prospective"];
 export const CLOSED_MATTER_STATUSES: MatterStatus[] = ["closed", "archived"];
 
 export const MATTER_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
@@ -76,13 +78,32 @@ export function parseMatterInput(body: unknown, opts?: { requireClientId?: boole
   }
 
   const nextHearingRaw = trimOrNull(raw.nextHearingAt);
-  if (nextHearingRaw && Number.isNaN(Date.parse(nextHearingRaw))) {
-    throw new AuthError("validation", "Next hearing date is invalid.");
+  let nextHearingAt: string | null = null;
+  if (nextHearingRaw) {
+    // datetime-local inputs (no timezone suffix) are interpreted as Africa/Harare (UTC+2)
+    const datetimeLocalPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
+    if (datetimeLocalPattern.test(nextHearingRaw)) {
+      const parsed = parseDatetimeLocalAsHarare(nextHearingRaw);
+      if (!parsed) {
+        throw new AuthError("validation", "Next hearing date is invalid.");
+      }
+      nextHearingAt = parsed.toISOString();
+    } else if (!Number.isNaN(Date.parse(nextHearingRaw))) {
+      // Already a full ISO string with timezone — keep as-is
+      nextHearingAt = nextHearingRaw;
+    } else {
+      throw new AuthError("validation", "Next hearing date is invalid.");
+    }
+  }
+
+  const title = requireString(raw.title, "Title");
+  if (title.length > 200) {
+    throw new AuthError("validation", "Title must be 200 characters or fewer.");
   }
 
   return {
     clientId: clientId ?? "",
-    title: requireString(raw.title, "Title"),
+    title,
     description: trimOrNull(raw.description),
     areaOfLaw,
     status,
@@ -91,7 +112,7 @@ export function parseMatterInput(body: unknown, opts?: { requireClientId?: boole
     courtName: trimOrNull(raw.courtName),
     caseNumber: trimOrNull(raw.caseNumber),
     responsibleLawyerId: trimOrNull(raw.responsibleLawyerId),
-    nextHearingAt: nextHearingRaw,
+    nextHearingAt,
     priority,
   };
 }

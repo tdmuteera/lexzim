@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Can } from "@/components/auth/Can";
-import { HrAccessCallout } from "@/components/hr/HrAccessCallout";
 import { HrPageShell } from "@/components/hr/HrPageShell";
 import { HrStatStrip } from "@/components/hr/HrStatStrip";
 import { Badge } from "@/components/ui/Badge";
@@ -237,7 +236,7 @@ export function HrPayrollView() {
   return (
     <HrPageShell
       title="Payroll"
-      subtitle="Periods · gross · advance recovery · mark paid (MVP)"
+      subtitle="Periods · gross · advance recovery · mark paid"
       ariaLabel="Payroll"
       actions={
         <>
@@ -258,10 +257,9 @@ export function HrPayrollView() {
       }
       summary={<HrStatStrip stats={summaryStats} />}
     >
-      <HrAccessCallout />
       <p className="muted hr-aging-note">
-        Payroll MVP applies approved advance balances. Full statutory payroll remains deferred.
-        Approval of salary advances is discretionary.
+        Payroll runs apply approved advance balances and calculate net pay for each staff member.
+        Review each line before marking it paid.
       </p>
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Can } from "@/components/auth/Can";
-import { HrAccessCallout } from "@/components/hr/HrAccessCallout";
 import { HrPageShell } from "@/components/hr/HrPageShell";
 import { HrStatStrip } from "@/components/hr/HrStatStrip";
 import { Badge } from "@/components/ui/Badge";
@@ -509,7 +508,6 @@ export function HrLeaveView() {
       }
       summary={<HrStatStrip stats={summaryStats} />}
     >
-      <HrAccessCallout />
       <p className="muted hr-aging-note">Leave approval is discretionary.</p>
 
       <div className="hr-subtabs">

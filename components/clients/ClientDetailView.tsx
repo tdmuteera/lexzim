@@ -19,6 +19,7 @@ import {
   clientTypeLabel,
   normalizeClientType,
 } from "@/lib/clients/kyc-types";
+import { formatDate as formatIsoDate } from "@/lib/format/dates";
 import { useTableSort } from "@/lib/ui/table-sort";
 
 type ClientDetail = {
@@ -217,6 +218,35 @@ export function ClientDetailView({
     }
   }
 
+  async function onDeletePermanently() {
+    const phrase = window.prompt(
+      `Delete client "${client.displayName}" permanently?\n\nThis removes the client and related matters/documents when there is no trust or fee-payment history. Type DELETE to confirm.`,
+    );
+    if (phrase !== "DELETE") {
+      if (phrase != null) setError("Permanent delete cancelled. Type DELETE exactly to confirm.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/clients/${client.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const body = (await res.json()) as { ok: boolean; error?: { message: string } };
+      if (!res.ok || !body.ok) {
+        setError(body.error?.message ?? "Could not delete client.");
+        return;
+      }
+      router.push("/clients");
+      router.refresh();
+    } catch {
+      setError("Could not delete client. Check your connection.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const kycStatusLabel =
     KYC_STATUS_OPTIONS.find((o) => o.value === client.kycStatus)?.label ?? client.kycStatus;
   const sourceLabel =
@@ -251,11 +281,22 @@ export function ClientDetailView({
                 {loading
                   ? isArchived
                     ? "Restoring…"
-                    : "Deleting…"
+                    : "Archiving…"
                   : isArchived
                     ? "Restore client"
-                    : "Delete client"}
+                    : "Archive client"}
               </Button>
+              {isArchived ? (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={onDeletePermanently}
+                  disabled={loading}
+                  title="Removes the client when there is no trust or fee-payment history"
+                >
+                  Delete permanently
+                </Button>
+              ) : null}
             </Can>
           </div>
         </div>
@@ -348,7 +389,7 @@ export function ClientDetailView({
                   <DetailField label="First name" value={client.firstName} />
                   <DetailField label="Surname" value={client.surname} />
                   <DetailField label="Other names" value={client.otherNames} />
-                  <DetailField label="Date of birth" value={client.dateOfBirth} />
+                  <DetailField label="Date of birth" value={formatIsoDate(client.dateOfBirth)} />
                   <DetailField label="Nationality" value={client.nationality} />
                   <DetailField label="ID number" value={client.idNumber} />
                   <DetailField label="Occupation" value={client.occupation} />

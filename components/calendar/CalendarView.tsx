@@ -440,7 +440,7 @@ export function CalendarView() {
   }, [cursor]);
 
   const selected = items.find((e) => e.id === selectedId) ?? null;
-  const formValid = Boolean(form.title.trim() && form.location.trim());
+  const formValid = Boolean(form.title.trim());
   const agendaAccessors = useMemo(
     () => ({
       when: (ev: SerializedEvent) => ev.startsAt,
@@ -584,7 +584,7 @@ export function CalendarView() {
 
   async function saveEvent() {
     if (!formValid) {
-      setFormError("Title and location are required.");
+      setFormError("Title is required.");
       return;
     }
     if (form.visibility === "people" && form.sharedUserIds.length === 0) {
@@ -1497,7 +1497,12 @@ export function CalendarView() {
                 </>
               ) : null}
               <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                <Button onClick={saveEvent} disabled={saving || !formValid}>
+                <Button
+                  onClick={saveEvent}
+                  disabled={saving || !formValid}
+                  title={!formValid ? "Title is required" : undefined}
+                  aria-describedby={!formValid ? "cal-form-required-hint" : undefined}
+                >
                   {saving
                     ? "Saving…"
                     : editingId
@@ -1506,6 +1511,11 @@ export function CalendarView() {
                         ? "Create meeting"
                         : "Create event"}
                 </Button>
+                {!formValid ? (
+                  <span id="cal-form-required-hint" className="muted" style={{ fontSize: "0.78rem", alignSelf: "center" }}>
+                    Title is required
+                  </span>
+                ) : null}
                 {editingId ? (
                   <Button
                     variant="danger"

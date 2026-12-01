@@ -9,6 +9,7 @@ import { createMatterEvent, listMatterEvents } from "@/lib/repos/timeline";
 import { serializeMatterEvent } from "@/lib/timeline/serialize";
 import {
   getMatterById,
+  permanentlyDeleteMatter,
   updateMatter,
   userCanAccessMatter,
 } from "@/lib/repos/matters";
@@ -123,6 +124,40 @@ export async function PATCH(request: Request, context: RouteContext) {
         responsibleLawyerName: full?.responsibleLawyerName,
       }),
     });
+  } catch (err) {
+    return jsonError(err, request);
+  }
+}
+
+/**
+ * DELETE /api/matters/[id]
+ * Permanent delete for prospective or archived matters with no fee invoices.
+ */
+export async function DELETE(request: Request, context: RouteContext) {
+  try {
+    const session = await requirePermission("matters.delete");
+    const firmId = tenantFirmId(session);
+    const { id } = await context.params;
+    const viewAll = canViewAllMatters(session);
+
+    const allowed = await userCanAccessMatter(firmId, id, session.id, viewAll);
+    if (!allowed) {
+      throw new AuthError("forbidden", "You do not have access to this matter.");
+    }
+
+    const result = await permanentlyDeleteMatter(firmId, id);
+
+    await writeAuditLog({
+      action: "matters.delete_permanent",
+      firmId,
+      userId: session.id,
+      entityType: "matter",
+      entityId: id,
+      metadata: { title: result.title },
+      ipOrUserAgent: clientInfo(request),
+    });
+
+    return jsonOk({ deleted: true, matter: result });
   } catch (err) {
     return jsonError(err, request);
   }

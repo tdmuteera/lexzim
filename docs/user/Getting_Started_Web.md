@@ -5,13 +5,13 @@ LexZim is a **hosted web practice system** for Zimbabwe law firms. You use it in
 ## What you need
 
 - A modern browser (Chrome, Edge, Firefox, or Safari)
-- Your firm’s LexZim web address (HTTPS), for example a Railway URL such as `https://your-app.up.railway.app`
+- Your firm's LexZim URL (HTTPS), for example `https://lexzim.vercel.app` or the custom address your Managing Partner shared
 - The email and temporary password your Managing Partner or LexZim ops gave you
 - A working internet connection (sign-in, AI, and sync all need the network)
 
 ## First login
 
-1. Open your firm’s LexZim URL.
+1. Open your firm's LexZim URL.
 2. Sign in with your email and password.
 3. If this is your first time, change the temporary password when asked (or ask your Managing Partner to reset it).
 4. You should land on the **Dashboard**.
@@ -44,7 +44,7 @@ Menus hide items you are not allowed to open. That is normal.
 
 ## Safety defaults
 
-- Your firm’s data is separated from other firms (tenant isolation).
+- Your firm's data is separated from other firms (tenant isolation).
 - **Trust money** and **fee billing** are separate modules. Do not treat a fee receipt as a trust deposit.
 - AI answers are assistance only. They are not a substitute for your professional judgment.
 - Web lookup for AI is off by default.

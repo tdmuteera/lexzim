@@ -18,6 +18,11 @@ const API_WARM: Record<string, string> = {
   "/clients": "/api/clients",
 };
 
+/** Fire-and-forget pool warm-up on shell mount so the first real request finds a live connection. */
+function warmDbPool() {
+  void fetch("/api/health", { credentials: "include" }).catch(() => undefined);
+}
+
 function warmModule(href: string) {
   const api = API_WARM[href];
   if (!api) return;
@@ -62,6 +67,11 @@ export function AppSidebar() {
 
   /** Session-only opens: expand on click until collapsed again (not persisted). */
   const [sessionOpen, setSessionOpen] = useState<Record<string, boolean>>({});
+
+  // Warm the DB pool as soon as the shell mounts so subsequent page loads are faster.
+  useEffect(() => {
+    warmDbPool();
+  }, []);
 
   useEffect(() => {
     if (!user?.id) return;

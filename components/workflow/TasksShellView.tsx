@@ -92,8 +92,7 @@ export function TasksShellView() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [completeId, setCompleteId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState("");
+  const [doneId, setDoneId] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -213,7 +212,7 @@ export function TasksShellView() {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "complete", feedback: feedback || null }),
+        body: JSON.stringify({ action: "complete", feedback: null }),
       });
       const body = (await res.json()) as {
         ok: boolean;
@@ -223,9 +222,10 @@ export function TasksShellView() {
         setError(body.error?.message ?? "Could not complete task.");
         return;
       }
-      setCompleteId(null);
-      setFeedback("");
+      setDoneId(taskId);
       await load();
+      // Clear the success indicator after a moment
+      setTimeout(() => setDoneId(null), 3000);
     } catch {
       setError("Could not complete task.");
     } finally {
@@ -254,6 +254,32 @@ export function TasksShellView() {
       await load();
     } catch {
       setError("Could not reopen task.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onDeleteTask(taskId: string, title: string) {
+    const ok = window.confirm(`Delete task "${title}"? This cannot be undone.`);
+    if (!ok) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/workflow/tasks/${taskId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const body = (await res.json()) as {
+        ok: boolean;
+        error?: { message: string };
+      };
+      if (!res.ok || !body.ok) {
+        setError(body.error?.message ?? "Could not delete task.");
+        return;
+      }
+      await load();
+    } catch {
+      setError("Could not delete task.");
     } finally {
       setSaving(false);
     }
@@ -403,12 +429,14 @@ export function TasksShellView() {
                 required
               >
                 <option value="">Select employee…</option>
-                {assignees.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.fullName}
-                    {a.email ? ` · ${a.email}` : ""}
-                  </option>
-                ))}
+                {[...assignees]
+                  .sort((a, b) => a.fullName.localeCompare(b.fullName, undefined, { sensitivity: "base" }))
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.fullName}
+                      {a.email ? ` · ${a.email}` : ""}
+                    </option>
+                  ))}
               </select>
               <span className="wf-field-hint">Active staff with a LexZim login</span>
             </label>
@@ -553,43 +581,15 @@ export function TasksShellView() {
                     <div className="wf-row-actions">
                       {t.status === "pending" &&
                       (t.assigneeUserId === user?.id || t.assignerUserId === user?.id) ? (
-                        completeId === t.id ? (
-                          <div className="wf-complete-panel">
-                            <textarea
-                              className="filter-input"
-                              rows={2}
-                              placeholder="Completion feedback (optional)"
-                              value={feedback}
-                              onChange={(e) => setFeedback(e.target.value)}
-                            />
-                            <div className="wf-row-actions">
-                              <Button
-                                type="button"
-                                size="sm"
-                                disabled={saving}
-                                onClick={() => void onComplete(t.id)}
-                              >
-                                Confirm done
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setCompleteId(null);
-                                  setFeedback("");
-                                }}
-                              >
-                                Cancel
-                              </Button>
-                            </div>
-                          </div>
+                        doneId === t.id ? (
+                          <span className="wf-done-badge" aria-live="polite">Marked done</span>
                         ) : (
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => setCompleteId(t.id)}
+                            disabled={saving}
+                            onClick={() => void onComplete(t.id)}
                           >
                             Mark done
                           </Button>
@@ -604,6 +604,17 @@ export function TasksShellView() {
                           onClick={() => void onReopen(t.id)}
                         >
                           Reopen
+                        </Button>
+                      ) : null}
+                      {t.assignerUserId === user?.id ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="danger"
+                          disabled={saving}
+                          onClick={() => void onDeleteTask(t.id, t.title)}
+                        >
+                          Delete
                         </Button>
                       ) : null}
                     </div>

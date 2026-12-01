@@ -721,6 +721,33 @@
   }
 }
 
+/* ── Mobile sidebar / topbar fixes ──────────────────────────────── */
+@media (max-width: 900px) {
+  /* Ensure sidebar is off-canvas by default and slides in when .open */
+  .sidebar:not(.open) {
+    transform: translateX(-105%) !important;
+  }
+  .sidebar.open {
+    transform: translateX(0) !important;
+  }
+
+  /* Profile dropdown: prevent overflow off right edge on small phones */
+  .profile-menu {
+    right: 0 !important;
+    left: auto !important;
+    max-width: min(220px, calc(100vw - 0.75rem));
+  }
+
+  /* Nav section labels: truncate long text, don't overflow sidebar */
+  .nav-section-toggle span,
+  .nav-group-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+}
+
 @media (max-width: 520px) {
   .settings-hero .muted {
     display: block;

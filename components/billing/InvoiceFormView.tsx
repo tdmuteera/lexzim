@@ -327,8 +327,10 @@ export function InvoiceFormView() {
                       </td>
                       <td className="num">
                         <input
-                          type="text"
+                          type="number"
                           inputMode="decimal"
+                          min="0"
+                          step="0.01"
                           required
                           placeholder="0.00"
                           value={line.unitPriceDollars}
@@ -442,9 +444,24 @@ export function InvoiceFormView() {
           </div>
 
           <div className="form-actions">
-            <Button type="submit" disabled={saving || !clientId || !matterId}>
+            <Button
+              type="submit"
+              disabled={saving || !clientId || !matterId}
+              title={
+                !clientId
+                  ? "Select a client to save"
+                  : !matterId
+                    ? "Select a matter to save"
+                    : undefined
+              }
+            >
               {saving ? "Saving…" : "Save draft invoice"}
             </Button>
+            {(!clientId || !matterId) && !saving ? (
+              <span className="muted" style={{ fontSize: "0.78rem", alignSelf: "center" }}>
+                {!clientId ? "Select a client and matter to save" : "Select a matter to save"}
+              </span>
+            ) : null}
           </div>
         </form>
         </div>

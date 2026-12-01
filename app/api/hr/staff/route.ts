@@ -4,6 +4,7 @@ import { parseStaffProfileInput } from "@/lib/hr/validation";
 import { createDirectoryPerson } from "@/lib/repos/directory-people";
 import {
   createStaffProfile,
+  ensureStaffProfilesForFirmUsers,
   getStaffProfile,
   listLinkableUsers,
   listStaffProfiles,
@@ -65,6 +66,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const activeOnly = url.searchParams.get("activeOnly") === "1";
 
+    await ensureStaffProfilesForFirmUsers(firmId);
     const rows = await listStaffProfiles(firmId, { activeOnly });
     const linkableUsers = await listLinkableUsers(firmId);
 

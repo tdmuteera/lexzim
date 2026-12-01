@@ -571,7 +571,7 @@ export const routeMeta: Record<string, RouteMeta> = {
   "/hr/payroll": {
     title: "Payroll",
     subtitle: "Periods · deductions · mark paid",
-    purpose: "Payroll MVP with advance recovery. Full statutory payroll remains deferred.",
+    purpose: "Payroll runs with advance recovery. Apply outstanding salary advances and record net pay per staff member.",
     phaseBadge: "Phase 10",
   },
   "/workflow/my-day": {

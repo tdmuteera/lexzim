@@ -12,8 +12,9 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { AuthError } from "@/lib/auth/types";
 import { getDb } from "@/lib/db";
-import { clients, matterTeam, matters, users } from "@/lib/db/schema";
+import { clients, invoices, matterTeam, matters, users } from "@/lib/db/schema";
 import { latestTrackingByMatter } from "@/lib/repos/matter-tracking";
 import { clientDisplayLabel } from "@/lib/clients/display";
 import type { MatterInput } from "@/lib/matters/validation";
@@ -28,7 +29,7 @@ import { allocateMatterNumber } from "@/lib/repos/firm-settings";
 export type ListMattersOpts = {
   q?: string;
   status?: MatterStatus | string;
-  /** open = prospective|open|on_hold; closed = closed|archived */
+  /** open = open|on_hold; closed = closed|archived (prospective is separate) */
   bucket?: "open" | "closed" | "all";
   areaOfLaw?: string;
   clientId?: string;
@@ -430,6 +431,42 @@ export async function updateMatterStatus(
     .returning();
 
   return rows[0] ?? null;
+}
+
+/**
+ * Permanently delete a prospective or archived matter with no fee invoices.
+ * Use status Archived for normal close-out; this is for removing mistakes.
+ */
+export async function permanentlyDeleteMatter(firmId: string, matterId: string) {
+  const existing = await getMatterById(firmId, matterId);
+  if (!existing) {
+    throw new AuthError("not_found", "Matter not found.");
+  }
+  if (existing.status !== "prospective" && existing.status !== "archived") {
+    throw new AuthError(
+      "validation",
+      "Only prospective or archived matters can be deleted. Archive the matter first.",
+    );
+  }
+
+  const db = getDb();
+  const inv = await db
+    .select({ id: invoices.id })
+    .from(invoices)
+    .where(and(eq(invoices.firmId, firmId), eq(invoices.matterId, matterId)))
+    .limit(1);
+  if (inv[0]) {
+    throw new AuthError(
+      "validation",
+      "This matter has fee invoices. Keep it archived to preserve billing history.",
+    );
+  }
+
+  await db
+    .delete(matters)
+    .where(and(eq(matters.firmId, firmId), eq(matters.id, matterId)));
+
+  return { id: matterId, title: existing.title };
 }
 
 export async function getMatterCountsForClient(

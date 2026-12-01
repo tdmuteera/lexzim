@@ -106,6 +106,48 @@ export async function ensureEmployeeProfileForUser(input: {
   return rows[0] ?? null;
 }
 
+/**
+ * Idempotent sync: create hr_staff_profiles for any active system-login users
+ * in the firm who do not yet have one. Skips test users and directory-only people
+ * (isSystemUser = false). Fast: only inserts the missing rows.
+ */
+export async function ensureStaffProfilesForFirmUsers(firmId: string) {
+  const db = getDb();
+  const usersWithoutProfiles = await db
+    .select({
+      id: users.id,
+      fullName: users.fullName,
+      email: users.email,
+      jobTitle: users.jobTitle,
+      isTestUser: users.isTestUser,
+    })
+    .from(users)
+    .leftJoin(
+      hrStaffProfiles,
+      and(eq(hrStaffProfiles.userId, users.id), eq(hrStaffProfiles.firmId, firmId)),
+    )
+    .where(
+      and(
+        eq(users.firmId, firmId),
+        eq(users.isActive, true),
+        eq(users.isSystemUser, true),
+        eq(users.isTestUser, false),
+        isNull(hrStaffProfiles.id),
+      ),
+    );
+
+  for (const u of usersWithoutProfiles) {
+    await ensureEmployeeProfileForUser({
+      firmId,
+      userId: u.id,
+      fullName: u.fullName,
+      email: u.email,
+      jobTitle: u.jobTitle,
+      isTestUser: u.isTestUser,
+    });
+  }
+}
+
 export async function listStaffProfiles(
   firmId: string,
   opts?: { activeOnly?: boolean },

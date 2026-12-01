@@ -3,6 +3,7 @@ import { clientInfo, jsonError, jsonOk } from "@/lib/auth/http";
 import { AuthError } from "@/lib/auth/types";
 import {
   completeFirmTask,
+  deleteFirmTask,
   getFirmTask,
   reopenFirmTask,
   serializeFirmTask,
@@ -90,6 +91,29 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     throw new AuthError("validation", "Unknown action.");
+  } catch (err) {
+    return jsonError(err, request);
+  }
+}
+
+/**
+ * DELETE /api/workflow/tasks/[id]
+ */
+export async function DELETE(request: Request, context: RouteContext) {
+  try {
+    const session = await requirePermission("dashboard.view");
+    const firmId = tenantFirmId(session);
+    const { id } = await context.params;
+    await deleteFirmTask(firmId, id, session.id);
+    await writeAuditLog({
+      action: "tasks.delete",
+      firmId,
+      userId: session.id,
+      entityType: "firm_task",
+      entityId: id,
+      ipOrUserAgent: clientInfo(request),
+    });
+    return jsonOk({ deleted: true });
   } catch (err) {
     return jsonError(err, request);
   }

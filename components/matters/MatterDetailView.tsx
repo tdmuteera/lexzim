@@ -17,6 +17,7 @@ import { MatterPortalPanel } from "@/components/matters/MatterPortalPanel";
 import { RelatedPartiesPanel } from "@/components/parties/RelatedPartiesPanel";
 import { MATTER_STATUSES, statusLabel } from "@/lib/matters/validation";
 import { toMatterFormValues } from "@/lib/matters/form-values";
+import { formatDateTime } from "@/lib/format/dates";
 import type { MatterStatus } from "@/lib/db/mvp-types";
 
 export { toMatterFormValues };
@@ -117,6 +118,32 @@ export function MatterDetailView({ matter, events }: MatterDetailViewProps) {
     }
   }
 
+  async function onDeleteMatter() {
+    const ok = window.confirm(
+      `Delete matter "${matter.title}" permanently?\n\nOnly prospective or archived matters with no fee invoices can be deleted. This cannot be undone.`,
+    );
+    if (!ok) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/matters/${matter.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const body = (await res.json()) as { ok: boolean; error?: { message: string } };
+      if (!res.ok || !body.ok) {
+        setError(body.error?.message ?? "Could not delete matter.");
+        return;
+      }
+      router.push("/matters");
+      router.refresh();
+    } catch {
+      setError("Could not delete matter.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const tabs: { id: TabId; label: string }[] = [
     { id: "overview", label: "Overview" },
     { id: "procedures", label: "Procedures" },
@@ -132,9 +159,9 @@ export function MatterDetailView({ matter, events }: MatterDetailViewProps) {
   return (
     <section className="view active scrollable" aria-label="Matter detail">
       <div className="panel">
-        <div className="panel-head">
-          <div>
-            <h3>{matter.title}</h3>
+        <div className="panel-head" style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
+          <div style={{ minWidth: 0, flex: "1 1 200px" }}>
+            <h3 style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>{matter.title}</h3>
             <p className="muted" style={{ marginTop: "0.25rem" }}>
               {matter.clientDisplayName ? (
                 <>
@@ -147,7 +174,7 @@ export function MatterDetailView({ matter, events }: MatterDetailViewProps) {
               {matter.matterNumber ? ` · ${matter.matterNumber}` : ""}
             </p>
           </div>
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap", flexShrink: 0 }}>
             <Badge tone={statusTone(status)}>{statusLabel(status)}</Badge>
             <Can permission="matters.edit">
               <select
@@ -167,10 +194,18 @@ export function MatterDetailView({ matter, events }: MatterDetailViewProps) {
                 Edit
               </Link>
             </Can>
+            <Can permission="matters.delete">
+              {status === "prospective" || status === "archived" ? (
+                <Button size="sm" variant="danger" disabled={loading} onClick={() => void onDeleteMatter()}>
+                  Delete permanently
+                </Button>
+              ) : null}
+            </Can>
           </div>
         </div>
         <p className="muted" style={{ margin: "0 1rem 0.75rem", fontSize: "0.85rem" }}>
           Closing or archiving a matter keeps fee invoices and payments for revenue history.
+          Use Delete permanently only for prospective or archived matters with no billing history.
         </p>
         <div className="panel-body">
           {error ? (
@@ -203,25 +238,21 @@ export function MatterDetailView({ matter, events }: MatterDetailViewProps) {
                 <DetailField label="Responsible lawyer" value={matter.responsibleLawyerName} />
                 <DetailField
                   label="Next hearing"
-                  value={
-                    matter.nextHearingAt
-                      ? new Date(matter.nextHearingAt).toLocaleString()
-                      : null
-                  }
+                  value={formatDateTime(matter.nextHearingAt)}
                 />
                 <DetailField
                   label="Opened"
-                  value={matter.openedAt ? new Date(matter.openedAt).toLocaleString() : null}
+                  value={formatDateTime(matter.openedAt)}
                 />
                 <DetailField
                   label="Closed"
-                  value={matter.closedAt ? new Date(matter.closedAt).toLocaleString() : null}
+                  value={formatDateTime(matter.closedAt)}
                 />
               </div>
               <DetailField label="Description" value={matter.description} block />
               <p className="muted" style={{ marginTop: "1rem", fontSize: "0.85rem" }}>
-                Created {new Date(matter.createdAt).toLocaleString()} · Updated{" "}
-                {new Date(matter.updatedAt).toLocaleString()}
+                Created {formatDateTime(matter.createdAt)} · Updated{" "}
+                {formatDateTime(matter.updatedAt)}
               </p>
             </>
           ) : null}

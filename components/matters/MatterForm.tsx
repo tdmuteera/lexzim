@@ -219,11 +219,13 @@ export function MatterForm({
           disabled={lockClient && mode === "edit"}
         >
           <option value="">Select client…</option>
-          {clients.map((client) => (
-            <option key={client.id} value={client.id}>
-              {client.displayLabel}
-            </option>
-          ))}
+          {[...clients]
+            .sort((a, b) => a.displayLabel.localeCompare(b.displayLabel, undefined, { sensitivity: "base" }))
+            .map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.displayLabel}
+              </option>
+            ))}
         </select>
       </div>
 
@@ -234,6 +236,7 @@ export function MatterForm({
           value={values.title}
           onChange={(e) => setField("title", e.target.value)}
           required
+          maxLength={200}
         />
       </div>
 
@@ -288,7 +291,7 @@ export function MatterForm({
                 id="matterNumber"
                 value=""
                 disabled
-                placeholder="Assigned automatically on save (MAT-0001)"
+                placeholder="Auto-assigned on save (e.g. MAT-2026-0001)"
               />
               <p className="muted" style={{ margin: "0.35rem 0 0", fontSize: "0.78rem" }}>
                 The system assigns the next matter number when you create the matter.
@@ -357,12 +360,14 @@ export function MatterForm({
             onChange={(e) => setField("responsibleLawyerId", e.target.value)}
           >
             <option value="">Unassigned</option>
-            {lawyers.map((lawyer) => (
-              <option key={lawyer.id} value={lawyer.id}>
-                {lawyer.fullName}
-                {lawyer.isSystemUser === false ? " (no login)" : ""}
-              </option>
-            ))}
+            {[...lawyers]
+              .sort((a, b) => a.fullName.localeCompare(b.fullName, undefined, { sensitivity: "base" }))
+              .map((lawyer) => (
+                <option key={lawyer.id} value={lawyer.id}>
+                  {lawyer.fullName}
+                  {lawyer.isSystemUser === false ? " (no login)" : ""}
+                </option>
+              ))}
           </select>
         </div>
         <div className="form-group">
