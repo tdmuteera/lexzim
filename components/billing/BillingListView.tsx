@@ -60,6 +60,8 @@ export function BillingListView() {
   const [matterId, setMatterId] = useState("");
   const [creating, setCreating] = useState(false);
   const [createMatterId, setCreateMatterId] = useState("");
+  const [unbilledApplyVat, setUnbilledApplyVat] = useState(true);
+  const [unbilledVatRatePct, setUnbilledVatRatePct] = useState("15.5");
   const [createError, setCreateError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -167,6 +169,7 @@ export function BillingListView() {
     setSaving(true);
     setCreateError(null);
     try {
+      const parsedVat = Number(unbilledVatRatePct);
       const res = await fetch("/api/invoices", {
         method: "POST",
         credentials: "include",
@@ -175,6 +178,11 @@ export function BillingListView() {
           matterId: createMatterId,
           includeTime: true,
           includeDisbursements: true,
+          applyVat: unbilledApplyVat,
+          vatRatePct:
+            unbilledApplyVat && Number.isFinite(parsedVat) && parsedVat >= 0
+              ? parsedVat
+              : 0,
         }),
       });
       const body = (await res.json()) as {
@@ -316,9 +324,49 @@ export function BillingListView() {
                   ))}
                 </select>
               </div>
+              <div className="form-group">
+                <label>Include VAT?</label>
+                <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer", fontWeight: 400 }}>
+                    <input
+                      type="radio"
+                      name="unbilled-apply-vat"
+                      checked={unbilledApplyVat}
+                      onChange={() => setUnbilledApplyVat(true)}
+                      disabled={saving}
+                    />
+                    <span>Include VAT (ZIMRA on fee lines)</span>
+                  </label>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer", fontWeight: 400 }}>
+                    <input
+                      type="radio"
+                      name="unbilled-apply-vat"
+                      checked={!unbilledApplyVat}
+                      onChange={() => setUnbilledApplyVat(false)}
+                      disabled={saving}
+                    />
+                    <span>Do not include VAT (0%)</span>
+                  </label>
+                  {unbilledApplyVat ? (
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontWeight: 400 }}>
+                      <span className="muted">Rate %</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.1"
+                        value={unbilledVatRatePct}
+                        onChange={(e) => setUnbilledVatRatePct(e.target.value)}
+                        disabled={saving}
+                        style={{ width: "5rem" }}
+                      />
+                    </label>
+                  ) : null}
+                </div>
+              </div>
               <p className="muted" style={{ fontSize: "0.8rem" }}>
                 Pulls billable unbilled time (with rates) and disbursements, then locks those
-                lines on the draft fee note.
+                lines on the draft fee note. Pass-through disbursements remain VAT-exempt.
               </p>
               <div style={{ display: "flex", gap: "0.5rem" }}>
                 <Button

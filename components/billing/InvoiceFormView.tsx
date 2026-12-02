@@ -442,14 +442,26 @@ export function InvoiceFormView() {
           <div className="quote-preview-card">
             <h2>Preview</h2>
             <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.75rem" }}>
-              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+              <span className="muted" style={{ fontWeight: 600 }}>Include VAT?</span>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
                 <input
-                  type="checkbox"
+                  type="radio"
+                  name="invoice-apply-vat"
                   checked={applyVat}
-                  onChange={(e) => setApplyVat(e.target.checked)}
+                  onChange={() => setApplyVat(true)}
                   disabled={saving}
                 />
-                <span>Apply VAT (ZIMRA)</span>
+                <span>Include VAT (ZIMRA)</span>
+              </label>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
+                <input
+                  type="radio"
+                  name="invoice-apply-vat"
+                  checked={!applyVat}
+                  onChange={() => setApplyVat(false)}
+                  disabled={saving}
+                />
+                <span>Do not include VAT (0%)</span>
               </label>
               {applyVat ? (
                 <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
