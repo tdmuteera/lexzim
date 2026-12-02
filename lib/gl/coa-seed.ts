@@ -20,6 +20,7 @@ export const DEFAULT_COA: CoaSeedRow[] = [
   { code: "2000", name: "Liabilities", type: "liability", isSystem: true, isGroup: true, normalBalance: "credit" },
   { code: "2010", name: "Accounts Payable", type: "liability", parentCode: "2000", isSystem: true, normalBalance: "credit" },
   { code: "2100", name: "Trust Liability", type: "liability", parentCode: "2000", isSystem: true, normalBalance: "credit", description: "Client trust obligations" },
+  { code: "2200", name: "VAT Output Payable", type: "liability", parentCode: "2000", isSystem: true, normalBalance: "credit", description: "Output VAT collected on fee invoices (ZIMRA)" },
 
   // Equity
   { code: "3000", name: "Equity", type: "equity", isSystem: true, isGroup: true, normalBalance: "credit" },

@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { AuthError } from "@/lib/auth/types";
+import { centsToDisplay } from "@/lib/billing/money";
 import { clientDisplayName } from "@/lib/clients/display";
 import { getDb, lockFinanceKey, runInTransaction } from "@/lib/db";
 import { clients, matters, trustAccounts, trustLedgerEntries, trustVaultBankIns, trustVaultCounts } from "@/lib/db/schema";
@@ -420,7 +421,7 @@ async function assertClientCanFund(
   if (bal - debitCents < 0) {
     throw new AuthError(
       "validation",
-      `Insufficient client trust funds on this account (available ${bal}, required ${debitCents}). ` +
+      `Insufficient client trust funds on this account (available ${centsToDisplay(bal)}, required ${centsToDisplay(debitCents)}). ` +
         "Only the Managing Partner can authorise an overdraw, with a reason.",
     );
   }
@@ -660,7 +661,7 @@ export async function postClientToClientTransfer(
     if (bal < input.amountCents) {
       throw new AuthError(
         "validation",
-        `Insufficient trust funds for the paying client (available ${bal}, required ${input.amountCents}).`,
+        `Insufficient trust funds for the paying client (available ${centsToDisplay(bal)}, required ${centsToDisplay(input.amountCents)}).`,
       );
     }
 

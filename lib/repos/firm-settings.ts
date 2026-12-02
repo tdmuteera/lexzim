@@ -49,6 +49,28 @@ export const REQUIRE_CLEAR_CONFLICT_KEY = "require_clear_conflict";
 /** Firm-wide sidebar modules pinned open (JSON string array of section titles). */
 export const NAV_PINNED_SECTIONS_KEY = "nav_pinned_sections";
 
+/** Zimbabwe VAT settings (default 15.5% ZIMRA standard rate). */
+export const VAT_REGISTERED_KEY = "vat_registered";
+export const VAT_RATE_PCT_KEY = "vat_rate_pct";
+export const DEFAULT_VAT_RATE_PCT = 15.5;
+
+export async function getFirmVatConfig(firmId: string): Promise<{
+  vatRegistered: boolean;
+  vatRatePct: number;
+}> {
+  const [regRaw, rateRaw] = await Promise.all([
+    getFirmSetting(firmId, VAT_REGISTERED_KEY),
+    getFirmSetting(firmId, VAT_RATE_PCT_KEY),
+  ]);
+  const vatRegistered = regRaw !== "false";
+  const parsedRate = rateRaw ? Number(rateRaw) : DEFAULT_VAT_RATE_PCT;
+  const vatRatePct =
+    Number.isFinite(parsedRate) && parsedRate >= 0 && parsedRate <= 100
+      ? parsedRate
+      : DEFAULT_VAT_RATE_PCT;
+  return { vatRegistered, vatRatePct };
+}
+
 export const PHASE3_FIRM_SETTING_KEYS = [
   DEFAULT_CURRENCY_KEY,
   INVOICE_PREFIX_KEY,

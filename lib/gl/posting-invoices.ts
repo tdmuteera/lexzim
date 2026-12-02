@@ -112,7 +112,8 @@ export async function postInvoiceSentGl(
     invoice.discountCents,
     invoice.discountPct,
   );
-  const netArCents = Math.max(0, grossCents - discountApplied);
+  const taxCents = Math.max(0, invoice.taxCents ?? 0);
+  const netArCents = Math.max(0, grossCents - discountApplied) + taxCents;
 
   const creditByAccount = new Map<string, number>();
   for (const line of rawLines) {
@@ -192,6 +193,18 @@ export async function postInvoiceSentGl(
       matterId: invoice.matterId,
       clientId: invoice.clientId,
       currency: invoice.currency,
+    });
+  }
+  if (taxCents > 0) {
+    const vatOutput = await ensureGlAccountByCode(firmId, "2200");
+    journalLines.push({
+      accountId: vatOutput.id,
+      debitCents: 0,
+      creditCents: taxCents,
+      matterId: invoice.matterId,
+      clientId: invoice.clientId,
+      currency: invoice.currency,
+      lineMemo: `Output VAT on ${invoice.invoiceNumber}`,
     });
   }
 

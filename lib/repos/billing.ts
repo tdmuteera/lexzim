@@ -255,7 +255,13 @@ export async function createDisbursement(
       })
       .returning();
     const row = rows[0]!;
-    if (row.billable && row.paidFrom !== "trust") {
+    // Only hit Operating Bank / Disbursement Float immediately if cash was actually paid out
+    // (either via a paid requisition or when the user explicitly marked "Already paid today").
+    const shouldPostBankNow =
+      row.billable &&
+      row.paidFrom !== "trust" &&
+      (Boolean(opts?.floatPaidViaRequisition) || input.alreadyPaid === true);
+    if (shouldPostBankNow) {
       await postDisbursementGl(firmId, userId, row.id);
     }
     return row;
@@ -664,7 +670,16 @@ export async function createInvoiceFromUnbilled(
   }
 
   const subtotalCents = lineSpecs.reduce((sum, l) => sum + l.amountCents, 0);
-  const taxCents = 0;
+  // Zimbabwe VAT (default 15.5% ZIMRA) applies to fee/time lines; pass-through disbursements are VAT-exempt.
+  const { getFirmVatConfig } = await import("@/lib/repos/firm-settings");
+  const vatConfig = await getFirmVatConfig(firmId);
+  const applyVat = input.applyVat ?? vatConfig.vatRegistered;
+  const vatRatePct = input.vatRatePct ?? vatConfig.vatRatePct;
+  const taxableCents = lineSpecs
+    .filter((l) => l.lineType !== "disbursement")
+    .reduce((sum, l) => sum + l.amountCents, 0);
+  const taxCents =
+    applyVat && vatRatePct > 0 ? Math.round((taxableCents * vatRatePct) / 100) : 0;
   const totalCents = subtotalCents + taxCents;
   const invoiceNumber = await allocateInvoiceNumber(firmId);
   const currency =
@@ -774,11 +789,20 @@ export async function createInvoiceFromServices(
     input.discountCents ?? 0,
     input.discountPct,
   );
-  const totalCents = quotationTotalCents(
+  const netAfterDiscountCents = quotationTotalCents(
     subtotalCents,
     input.discountCents ?? 0,
     input.discountPct,
   );
+  const { getFirmVatConfig } = await import("@/lib/repos/firm-settings");
+  const vatConfig = await getFirmVatConfig(firmId);
+  const applyVat = input.applyVat ?? vatConfig.vatRegistered;
+  const vatRatePct = input.vatRatePct ?? vatConfig.vatRatePct;
+  const taxCents =
+    applyVat && vatRatePct > 0
+      ? Math.round((netAfterDiscountCents * vatRatePct) / 100)
+      : 0;
+  const totalCents = netAfterDiscountCents + taxCents;
   const invoiceNumber = await allocateInvoiceNumber(firmId);
   const currency = input.currency ?? defaults.currency;
 
@@ -795,7 +819,7 @@ export async function createInvoiceFromServices(
         subtotalCents,
         discountCents: input.discountCents ?? 0,
         discountPct: input.discountPct ?? null,
-        taxCents: 0,
+        taxCents,
         totalCents,
         notes: input.notes ?? null,
         subject: input.subject ?? null,

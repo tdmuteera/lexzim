@@ -35,6 +35,7 @@ type FormState = {
   amountDollars: string;
   incurredAt: string;
   billableToClient: boolean;
+  alreadyPaid: boolean;
 };
 
 function toDateInputValue(iso?: string): string {
@@ -49,6 +50,7 @@ function emptyForm(): FormState {
     amountDollars: "",
     incurredAt: toDateInputValue(),
     billableToClient: true,
+    alreadyPaid: false,
   };
 }
 
@@ -120,6 +122,7 @@ export function MatterDisbursementsPanel({ matterId }: MatterDisbursementsPanelP
       amountDollars: (item.amountCents / 100).toFixed(2),
       incurredAt: toDateInputValue(item.incurredAt),
       billableToClient: item.billableToClient,
+      alreadyPaid: false,
     });
     setFormError(null);
     setShowForm(true);
@@ -136,6 +139,7 @@ export function MatterDisbursementsPanel({ matterId }: MatterDisbursementsPanelP
         currency: defaultCurrency,
         incurredAt: new Date(`${form.incurredAt}T12:00:00`).toISOString(),
         billableToClient: form.billableToClient,
+        alreadyPaid: form.alreadyPaid,
       };
       const url = editingId
         ? `/api/disbursements/${editingId}`
@@ -332,6 +336,20 @@ export function MatterDisbursementsPanel({ matterId }: MatterDisbursementsPanelP
               Billable to client
             </label>
           </div>
+          {!editingId ? (
+            <div className="form-group">
+              <label style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={form.alreadyPaid}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, alreadyPaid: e.target.checked }))
+                  }
+                />
+                Already paid from Operating Bank today (post bank movement now)
+              </label>
+            </div>
+          ) : null}
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <Button type="submit" size="sm" disabled={saving}>
               {saving ? "Saving…" : "Save"}

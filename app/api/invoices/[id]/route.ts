@@ -80,6 +80,13 @@ export async function PATCH(request: Request, context: RouteContext) {
     const { id } = await context.params;
     const body = await request.json();
     const status = parseInvoiceStatus(body);
+    const voidReason =
+      typeof (body as Record<string, unknown>)?.voidReason === "string"
+        ? ((body as Record<string, unknown>).voidReason as string).trim()
+        : "";
+    if (status === "void" && !voidReason) {
+      throw new AuthError("validation", "A reason is required to void an invoice.");
+    }
 
     const existing = await getInvoice(firmId, id);
     if (!existing) {
@@ -94,7 +101,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     await writeAuditLog({
-      action: "invoices.status",
+      action: status === "void" ? "invoices.void" : "invoices.status",
       firmId,
       userId: session.id,
       entityType: "invoice",
@@ -103,6 +110,7 @@ export async function PATCH(request: Request, context: RouteContext) {
         from: existing.invoice.status,
         to: status,
         invoiceNumber: row.invoiceNumber,
+        ...(status === "void" ? { voidReason } : {}),
       },
       ipOrUserAgent: clientInfo(request),
     });

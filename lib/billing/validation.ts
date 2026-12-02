@@ -20,6 +20,8 @@ export type DisbursementInput = {
   billable: boolean;
   /** operating | trust | firm_float (float only via requisitions) — source of funds for GL posting. */
   paidFrom: "operating" | "trust" | "firm_float";
+  /** True only if cash already left the operating bank/float on this date; false logs as incurred/unpaid. */
+  alreadyPaid?: boolean;
 };
 
 function trimOrNull(value: unknown): string | null {
@@ -154,6 +156,7 @@ export function parseDisbursementInput(
     incurredAt: parseDate(raw.incurredAt, "Incurred at"),
     billable: billableFlag === false ? false : true,
     paidFrom: paidFromRaw,
+    alreadyPaid: raw.alreadyPaid === true,
   };
 }
 
@@ -178,6 +181,8 @@ export type CreateInvoiceInput = {
   includeDisbursements: boolean;
   timeEntryIds: string[] | null;
   disbursementIds: string[] | null;
+  applyVat?: boolean;
+  vatRatePct?: number | null;
 };
 
 export type ServiceInvoiceLineInput = {
@@ -200,6 +205,8 @@ export type CreateServiceInvoiceInput = {
   paymentTerms?: string | null;
   discountCents?: number;
   discountPct?: number | null;
+  applyVat?: boolean;
+  vatRatePct?: number | null;
   currency?: string;
   lines: ServiceInvoiceLineInput[];
 };
@@ -234,6 +241,13 @@ export function parseCreateInvoiceInput(body: unknown): CreateInvoiceInput {
     ? raw.disbursementIds.filter((id): id is string => typeof id === "string" && Boolean(id.trim()))
     : null;
 
+  const vatRateRaw = raw.vatRatePct;
+  const vatRatePct =
+    vatRateRaw == null || vatRateRaw === "" ? null : Number(vatRateRaw);
+  if (vatRatePct != null && (!Number.isFinite(vatRatePct) || vatRatePct < 0 || vatRatePct > 100)) {
+    throw new AuthError("validation", "VAT rate must be between 0 and 100.");
+  }
+
   return {
     matterId,
     notes: trimOrNull(raw.notes),
@@ -241,6 +255,8 @@ export function parseCreateInvoiceInput(body: unknown): CreateInvoiceInput {
     includeDisbursements: raw.includeDisbursements === false ? false : true,
     timeEntryIds,
     disbursementIds,
+    applyVat: raw.applyVat === false ? false : undefined,
+    vatRatePct,
   };
 }
 
@@ -315,6 +331,13 @@ export function parseCreateServiceInvoiceInput(body: unknown): CreateServiceInvo
     throw new AuthError("validation", "Use either a discount amount or a discount percent, not both.");
   }
 
+  const vatRateRaw = raw.vatRatePct;
+  const vatRatePct =
+    vatRateRaw == null || vatRateRaw === "" ? null : Number(vatRateRaw);
+  if (vatRatePct != null && (!Number.isFinite(vatRatePct) || vatRatePct < 0 || vatRatePct > 100)) {
+    throw new AuthError("validation", "VAT rate must be between 0 and 100.");
+  }
+
   return {
     clientId,
     matterId,
@@ -323,6 +346,8 @@ export function parseCreateServiceInvoiceInput(body: unknown): CreateServiceInvo
     paymentTerms: trimOrNull(raw.paymentTerms) ?? "-",
     discountCents,
     discountPct,
+    applyVat: raw.applyVat === false ? false : undefined,
+    vatRatePct,
     currency: trimOrNull(raw.currency) ?? undefined,
     lines: raw.lines.map((line, idx) => parseServiceLine(line, idx)),
   };

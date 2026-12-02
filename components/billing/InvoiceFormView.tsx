@@ -57,6 +57,8 @@ export function InvoiceFormView() {
   const [discountMode, setDiscountMode] = useState<"none" | "amount" | "percent">("none");
   const [discountDollars, setDiscountDollars] = useState("");
   const [discountPct, setDiscountPct] = useState("");
+  const [applyVat, setApplyVat] = useState(true);
+  const [vatRatePct, setVatRatePct] = useState("15.5");
   const [lines, setLines] = useState<DraftLine[]>([newLine()]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -108,13 +110,25 @@ export function InvoiceFormView() {
     return 0;
   }, [discountMode, discountDollars, discountPct, subtotalCents]);
 
-  const totalCents = useMemo(() => {
+  const netAfterDiscountCents = useMemo(() => {
     if (discountMode === "percent") {
       const pct = Number(discountPct);
       return quotationTotalCents(subtotalCents, 0, Number.isFinite(pct) ? pct : 0);
     }
     return quotationTotalCents(subtotalCents, discountCents, null);
   }, [discountMode, discountCents, discountPct, subtotalCents]);
+
+  const parsedVatRate = useMemo(() => {
+    const n = Number(vatRatePct);
+    return Number.isFinite(n) && n >= 0 && n <= 100 ? n : 0;
+  }, [vatRatePct]);
+
+  const vatCents = useMemo(
+    () => (applyVat && parsedVatRate > 0 ? Math.round((netAfterDiscountCents * parsedVatRate) / 100) : 0),
+    [applyVat, parsedVatRate, netAfterDiscountCents],
+  );
+
+  const totalCents = netAfterDiscountCents + vatCents;
 
   const currency = services[0]?.currency ?? "USD";
 
@@ -154,6 +168,8 @@ export function InvoiceFormView() {
         subject: subject.trim() || null,
         paymentTerms: paymentTerms.trim() || "-",
         notes: notes.trim() || null,
+        applyVat,
+        vatRatePct: applyVat ? parsedVatRate : 0,
         lines: lines.map((line) => ({
           firmServiceId: line.firmServiceId,
           description: line.description.trim(),
@@ -425,6 +441,32 @@ export function InvoiceFormView() {
 
           <div className="quote-preview-card">
             <h2>Preview</h2>
+            <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={applyVat}
+                  onChange={(e) => setApplyVat(e.target.checked)}
+                  disabled={saving}
+                />
+                <span>Apply VAT (ZIMRA)</span>
+              </label>
+              {applyVat ? (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                  <span className="muted">Rate %</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={vatRatePct}
+                    onChange={(e) => setVatRatePct(e.target.value)}
+                    disabled={saving}
+                    style={{ width: "5rem" }}
+                  />
+                </label>
+              ) : null}
+            </div>
             <dl className="quote-preview-totals">
               <div>
                 <dt>Subtotal</dt>
@@ -434,6 +476,12 @@ export function InvoiceFormView() {
                 <div>
                   <dt>Discount</dt>
                   <dd>{centsToDisplay(discountCents, currency)}</dd>
+                </div>
+              ) : null}
+              {applyVat ? (
+                <div>
+                  <dt>VAT ({parsedVatRate}%)</dt>
+                  <dd>{centsToDisplay(vatCents, currency)}</dd>
                 </div>
               ) : null}
               <div className="total">

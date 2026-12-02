@@ -158,7 +158,7 @@ export function InvoiceDetailView({
     void load();
   }, [load]);
 
-  async function setStatus(status: string) {
+  async function setStatus(status: string, extra?: { voidReason?: string }) {
     setBusy(true);
     setError(null);
     try {
@@ -166,7 +166,7 @@ export function InvoiceDetailView({
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, ...extra }),
       });
       const body = (await res.json()) as {
         ok: boolean;
@@ -435,8 +435,13 @@ export function InvoiceDetailView({
                     </Button>
                   )}
                   {invoice.approvalState === "approved" ? (
-                    <Button size="sm" disabled={busy} onClick={() => void setStatus("sent")}>
-                      Mark sent
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      title="Issues the invoice and posts it to Debtors and General Ledger without emailing"
+                      onClick={() => void setStatus("sent")}
+                    >
+                      Post to ledger
                     </Button>
                   ) : null}
                   {invoice.approvalState === "pending" ? (
@@ -452,8 +457,13 @@ export function InvoiceDetailView({
                 </>
               ) : null}
               {invoice.status === "draft" && !requireApproval ? (
-                <Button size="sm" disabled={busy} onClick={() => void setStatus("sent")}>
-                  Mark sent
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  title="Issues the invoice and posts it to Debtors and General Ledger without emailing"
+                  onClick={() => void setStatus("sent")}
+                >
+                  Post to ledger
                 </Button>
               ) : null}
               {invoice.status === "sent" ? (
@@ -488,13 +498,16 @@ export function InvoiceDetailView({
                   variant="danger"
                   disabled={busy}
                   onClick={() => {
-                    if (
-                      window.confirm(
-                        "Void this fee note? Source time and costs will unlock for re-invoicing.",
-                      )
-                    ) {
-                      void setStatus("void");
+                    const reason = window.prompt(
+                      "Void this fee note? Source time and costs will unlock for re-invoicing.\n\nEnter a reason for voiding (required):",
+                    );
+                    if (reason === null) return;
+                    const trimmed = reason.trim();
+                    if (!trimmed) {
+                      setError("A reason is required to void an invoice.");
+                      return;
                     }
+                    void setStatus("void", { voidReason: trimmed });
                   }}
                 >
                   Void
@@ -942,7 +955,7 @@ export function InvoiceDetailView({
               </div>
             ) : null}
             {invoice.taxCents ? (
-              <div>Tax: {centsToDisplay(invoice.taxCents, invoice.currency)}</div>
+              <div>VAT: {centsToDisplay(invoice.taxCents, invoice.currency)}</div>
             ) : null}
             <div className="finance-invoice-total-line">
               Total: {centsToDisplay(invoice.totalCents, invoice.currency)}

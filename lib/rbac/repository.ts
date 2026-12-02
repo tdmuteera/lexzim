@@ -68,6 +68,9 @@ function withProtectedMp(roleCode: string, codes: string[]): string[] {
   set.add("finance.commission.configure");
   set.add("finance.proforma.delete");
   set.add("users.activity.view");
+  set.add("invoice.approve");
+  set.add("leave.approve");
+  set.add("payroll.advance.approve");
   return [...set];
 }
 
